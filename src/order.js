@@ -94,9 +94,13 @@
   };
 
   // service 可以替換，測試才不用真的等，也能模擬失敗
+  // 三個服務同時進行，總時間等於最慢的一個，而不是三個相加。
+  // 可以並行，是因為三者都只需要訂單內容，沒有人要用到別人的回傳結果；
+  // 剩餘數量在送出前已經檢查過，「確認庫存」只是再確認一次。
+  // 代價：真實系統裡庫存確認失敗時，另外兩項可能已經完成，必須能取消；
+  // 做不到取消，就要改回先確認庫存，再並行後面兩項。
+  // 任何一個失敗，Promise.all 就會失敗，畫面不會顯示訂購成功。
   Bakery.placeOrder = async function (service = Bakery.simulateService) {
-    await service("確認庫存");
-    await service("排烘焙");
-    await service("建立訂單");
+    await Promise.all(["確認庫存", "排烘焙", "建立訂單"].map((name) => service(name)));
   };
 })(globalThis.Bakery);

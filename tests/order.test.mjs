@@ -37,6 +37,19 @@ test("送單會呼叫三個服務", async () => {
   assert.deepEqual(calls, ["確認庫存", "排烘焙", "建立訂單"]);
 });
 
+test("三個服務同時開始，不會互相等待", async () => {
+  let started = 0;
+  const finishers = [];
+  const service = () => {
+    started += 1;
+    return new Promise((resolve) => finishers.push(resolve));
+  };
+  const placing = Bakery.placeOrder(service);
+  assert.equal(started, 3);
+  finishers.forEach((finish) => finish());
+  await placing;
+});
+
 test("任何一個服務失敗，整張訂單就失敗", async () => {
   const failing = async (name) => {
     if (name === "排烘焙") throw new Error("烤箱滿了");
