@@ -1,0 +1,13 @@
+$ node --test（在 s1）
+✔ 空購物車合計是 0 (2.0106ms)
+✔ 兩個可頌加一條鮮奶吐司是 230 元 (0.2342ms)
+✔ 數量減到 0 就移出購物車，也不會變成負數 (0.1541ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 138.2076
+結束代碼：0

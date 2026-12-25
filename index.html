@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>小麥日和｜麵包預訂</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 圖案內嵌在頁面裡，雙擊開啟、沒有網路時也看得到 -->
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="bread-croissant" viewBox="0 0 80 56">
+      <path d="M6 44C6 20 22 8 40 8s34 12 34 36c-8 4-14 0-17-8-4-7-10-9-17-9s-13 2-17 9c-3 8-9 12-17 8z" fill="#d9903f"/>
+      <path d="M20 17l9 13M34 9l2 18M46 9l-2 18M60 17l-9 13" stroke="#9a5a1f" stroke-width="3" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="bread-toast" viewBox="0 0 80 56">
+      <path d="M22 4h36c14 0 16 16 6 20v24a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V24C6 20 8 4 22 4z" fill="#c67c35"/>
+      <path d="M24 9h32c9 0 10 9 3 12v26H21V21c-7-3-6-12 3-12z" fill="#fbe6c2"/>
+    </symbol>
+    <symbol id="bread-bagel" viewBox="0 0 80 56">
+      <ellipse cx="40" cy="28" rx="30" ry="24" fill="#cf8a40"/>
+      <ellipse cx="40" cy="27" rx="10" ry="7" fill="#fff"/>
+      <path d="M18 22c4-8 12-12 20-12" stroke="#edbd80" stroke-width="4" stroke-linecap="round" fill="none"/>
+    </symbol>
+    <symbol id="bread-cinnamon" viewBox="0 0 80 56">
+      <circle cx="40" cy="28" r="25" fill="#e2a761"/>
+      <path d="M40 28c0-5 8-5 8 1s-9 10-15 5-5-17 6-19 20 7 18 18-15 17-25 13" stroke="#8a4a1c" stroke-width="4" stroke-linecap="round" fill="none"/>
+    </symbol>
+    <symbol id="bread-garlic" viewBox="0 0 80 56">
+      <rect x="4" y="16" width="72" height="26" rx="13" fill="#d99a4c"/>
+      <path d="M20 20l6 18M36 20l6 18M52 20l6 18" stroke="#fbe6c2" stroke-width="5" stroke-linecap="round"/>
+      <path d="M15 28h.1M32 31h.1M48 26h.1M64 30h.1" stroke="#4c7a34" stroke-width="5" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="bread-melon" viewBox="0 0 80 56">
+      <path d="M8 42C8 20 22 6 40 6s32 14 32 36c0 6-4 8-8 8H16c-4 0-8-2-8-8z" fill="#ecbc55"/>
+      <path d="M22 14l32 34M40 7l28 28M12 30l18 19M58 14L26 48M40 7L12 35M68 30L50 49" stroke="#b97c24" stroke-width="2.5"/>
+    </symbol>
+  </svg>
+
+  <header class="site-header">
+    <h1>小麥日和</h1>
+    <p>選好麵包，挑一天來拿。</p>
+    <p class="demo-note">示範網站，不會真的下單，也不會送出任何資料。</p>
+  </header>
+
+  <main>
+    <section aria-labelledby="menu-title">
+      <h2 id="menu-title">今日菜單</h2>
+      <ul id="menu" class="menu"></ul>
+    </section>
+
+    <div class="order-column">
+      <section aria-labelledby="cart-title">
+        <h2 id="cart-title">購物車</h2>
+        <p id="cart-empty">還沒有選麵包。</p>
+        <ul id="cart" class="cart"></ul>
+        <p class="total-row">合計 <strong data-testid="total">NT$ 0</strong></p>
+      </section>
+
+      <form id="order-form" novalidate autocomplete="off">
+        <h2>取貨資料</h2>
+        <label for="customer-name">姓名（示範用，請勿填真名）</label>
+        <input id="customer-name" type="text" data-testid="name">
+        <label for="pickup-date">取貨日期</label>
+        <input id="pickup-date" type="date" data-testid="pickup-date">
+        <button type="button" class="primary" data-testid="submit-order">訂購</button>
+      </form>
+
+      <p id="order-result" class="order-result" hidden>訂單編號 <strong data-testid="order-id"></strong></p>
+    </div>
+
+    <p class="message" role="status" aria-live="polite" data-testid="message"></p>
+  </main>
+
+  <script src="src/data.js"></script>
+  <script src="src/cart.js"></script>
+  <script src="src/order.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>
