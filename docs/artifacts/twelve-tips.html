@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-TW"><head><meta charset="UTF-8">
+<title>Boris 12 招導覽</title>
+<meta name="claude:search" content="Boris Cherny 12 個 Claude Code 用法的中文互動導覽。點麵包架上的麵包，看每一招的重點、麵包店例子、repo 檔案和開始方法。白底、麵包棕色的單頁說明。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1410);--ink:light-dark(#2b1a10,#f7ebdf);--soft:light-dark(#6b5444,#cbb5a3);--crust:light-dark(#b5651d,#d98a3d);--butter:light-dark(#ffe3a3,#4a3215);--jam:light-dark(#b3202c,#ff8a8a);--line:light-dark(#e3d5c8,#4c3a2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.1;font-weight:900;margin:0 0 10px;text-wrap:balance}
+h2{font-size:26px;line-height:1.25;margin:0 0 12px}h3{font-size:17px;margin:18px 0 2px}p{margin:0 0 10px;max-width:68ch}
+a{color:var(--jam)}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid var(--jam);outline-offset:3px}
+code{overflow-wrap:anywhere;font-size:.92em}.two+.note{margin-top:20px}.note{color:var(--soft);font-size:15px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.shelf{background:var(--butter)}
+.rack{display:grid;gap:14px;margin-top:22px}
+.row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;border-bottom:12px solid var(--crust)}
+.loaf{background:none;border:0;padding:0 2px 0;display:block;text-align:center;min-height:44px}
+.loaf svg{display:block;width:100%;max-width:130px;margin:auto;transition:transform .15s}
+.loaf span{display:block;font-size:14px;font-weight:700;line-height:1.3;padding-bottom:6px;min-height:42px}
+.loaf[aria-pressed=true] svg{transform:translateY(-8px)}.loaf[aria-pressed=true] span{color:var(--jam);text-decoration:underline;text-underline-offset:4px}
+.detail{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:12px 48px}
+.big{font-size:21px;line-height:1.55;font-weight:500}.nav{display:flex;gap:10px;margin-top:22px}
+.nav button{border:2px solid var(--ink);background:none;border-radius:8px;padding:8px 18px;min-height:44px}
+@media(max-width:700px){.row{grid-template-columns:repeat(3,minmax(0,1fr))}.row .loaf:nth-child(-n+3){padding-bottom:4px}.detail{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header class="band shelf"><div class="in"><h1>Boris 的 12 個 Claude Code 用法</h1>
+<p>點一個麵包，看那一招在麵包店裡怎麼用。先從第 4 招「自己驗收」開始最有感。</p>
+<div class="rack" id="rack"></div></div></header>
+<main class="band"><div class="in"><section class="detail" id="detail" aria-live="polite"></section>
+<div class="nav"><button id="prev" type="button">上一招</button><button id="next" type="button">下一招</button></div></div></main>
+<footer class="band" style="border-top:1px solid var(--line)"><div class="in note"><p>重點是中文改寫，不是逐字翻譯。原文是 Boris 2026-12-23 在 X 發的<a href="https://x.com/bcherny/status/2135821781680509089">貼文串</a>；全文透過非官方的<a href="https://howborisusesclaudecode.com/#part-26">整理網站</a>閱讀。麵包店「小麥日和」是虛構的示範，訂單表、行事曆和顧客回饋都是模擬資料。</p>
+<p>完整檔案：<a href="https://github.com/chenghyang2001/bakery-store">github.com/chenghyang2001/bakery-store</a></p></div></footer>
+<script>{
+const X='https://x.com/bcherny/status/',R='https://github.com/chenghyang2001/bakery-store/blob/main/';
+// 名稱, 重點, 麵包店例子, 開始方法, 真專案要注意, repo 檔案, X 貼文編號
+const T=[
+['Projects 派工','95% 的工作在 Projects 做。交一件大任務，由一個 Claude 拆給多個討論串，需要決定時才來找你。','「做一個訂購網站」拆成菜單、購物車、訂購表單三塊。','送出任務時加一句：「最多同時跑 5 個討論串，定期回報進度，動工前先給我看計畫。」','任務要大到拆得開。小事開一般工作階段就好，專案用額度比較快。','docs/steps/01-projects.md','2135821783450460597'],
+['雲端執行','工作都在雲端跑，筆電可以闔上。只有跟這台電腦有關的事才留在本機。','店長回家睡覺，夜班師傅繼續顧烤箱。店裡的出單機壞了，才需要在現場修。','終端機輸入 claude --cloud "要做的事"，或在網頁把執行位置選成雲端。','雲端從 GitHub 抓程式，沒有 push 的 commit 它看不到。','docs/steps/02-cloud.md','2135821785723757018'],
+['auto mode','由第二個 Claude 判斷每個動作安不安全。安全就放行，危險就擋下，不用一直按同意。','店裡請一位警衛：師傅進出廚房不用問，要搬走收銀機就會被攔下。','終端機按 Shift+Tab 切換模式。','官方實驗中它攔下 89% 的危險指令，人工確認只攔下 13.6%。89% 不是 100%，重要改動仍要自己看。','docs/steps/03-auto-mode.md','2135821787854422273'],
+['自己驗收','給 Claude 從頭到尾實測的方法，最好寫成名為 verify 的 skill。','計算測試全過，客人按「訂購」卻沒反應。讓 Claude 像客人一樣真的下單，才抓到這個錯。','對 Claude 說：「用手機版選兩款麵包、核對金額、送出測試訂單，看到訂單編號才算成功。」','有登入和付款時，用測試帳號和測試環境。','docs/steps/04-verify.md','2135821789733499201'],
+['定期任務','每週讓 Claude 自動做維護，用一句話交代就好。','每天開店前，Claude 先當第一個客人下單一次。','打 /schedule，後面用一句話說要做什麼。','先手動跑一次，滿意再排程。讓它開 PR，不要直接改 main。','docs/steps/05-routines.md','2135821792099041602'],
+['說要什麼','像交代同事一樣講清楚目標，不規定每一步。規定太細，反而限制它找更好的做法。','不說「在第 10 行加 if」，改說「填錯時用中文告訴客人怎麼改，而且不會重複下單」。','講四件事：要的結果、資料在哪、做到什麼程度、多久一次。','不寫步驟，不等於不寫限制。不能碰的東西仍要講。','docs/steps/06-goal-not-steps.md','2135821793848156191'],
+['接上工具','Claude 判斷錯，常是因為少看了資料。把你每天用的工具接給它。','看了訂單表和行事曆，才知道週六可頌只剩 2 個、週一公休。','先接一個就好，選你最常複製貼上給 Claude 的那個。','只給需要的權限。讀庫存不需要寫入權限。','docs/steps/07-tools-mcp.md','2135821795576156378'],
+['寫下原則','把產品原則、設計原則、威脅模型放進 repo，同事和 Claude 照同一套標準做。','換菜單照片直接做；碰到顧客個資先問店長。','PRODUCT、DESIGN、SECURITY 各寫一頁。','也要寫「不用擔心什麼」，Claude 才不會什麼都擋。','docs/steps/08-principles.md','2135821797371326959'],
+['審查自動化','審查、收尾、核准交給 Claude，人只看真正需要決定的改動。','改錯字由 Claude 檢查就好；改價格和庫存一定要店長看。','在終端機打 /code-review。','先從審查開始。自動核准要有清楚的範圍，付款和個資不要放進去。','docs/steps/09-review.md','2135821799330050445'],
+['優化到達標','給可以量的目標，讓 Claude 一直改、一直測，直到做到。','按下訂購後 500 毫秒內看到編號。p95 從 1241 毫秒 降到 437 毫秒（模擬延遲）。','把「快一點」換成數字，並說明怎麼量。','先有第 4 招的驗收，不然可能變快了，功能卻壞了。','docs/steps/10-optimize.md','2135821801209184764'],
+['解說網頁','請 Claude 做互動網頁或影片，看懂複雜的系統，再追問為什麼這樣設計。','新店員點一點，就知道一張訂單怎麼走。你正在看的也是這一招。','對 Claude 說：「做一個 artifact，帶我看懂這個流程。」','開 PR 時附一個，看的人先懂全貌再看程式。','docs/steps/11-artifacts.md','2135821803000156538'],
+['太難的事','下次把要求放大一號。做不到，過一兩個月模型更強了再試。','不是修一個按鈕，而是把整份顧客回饋逐一修好，並證明真的修好。','挑一件你覺得「它應該做不到」的事，今天試一次。','重要的架構決定還是自己做。','docs/steps/12-too-hard.md','2135821804933611812']];
+const $=i=>document.getElementById(i);
+const loaf=(n,k)=>{const s=[
+'<path d="M8 62Q6 26 30 22Q60 8 90 22Q114 26 112 62Q112 70 104 70H16Q8 70 8 62Z"',
+'<path d="M4 58Q14 22 60 18Q106 22 116 58Q118 72 100 70Q60 58 20 70Q2 72 4 58Z"',
+'<path d="M6 54Q6 20 60 20Q114 20 114 54Q114 70 98 70H22Q6 70 6 54Z"'][k%3];
+return `<svg viewBox="0 0 120 74" aria-hidden="true">${s} fill="#c9792e"/>${s} fill="#e6a552" transform="translate(5 1) scale(.92 .84)"/><path d="M34 30l-7 14M60 26l-7 14M86 30l-7 14" stroke="#fbe0ae" stroke-width="5" stroke-linecap="round"/><text x="60" y="63" text-anchor="middle" font-size="22" font-weight="900" fill="#2b1a10">${n}</text></svg>`};
+$('rack').innerHTML=[0,6].map(o=>`<div class="row">${T.slice(o,o+6).map((t,i)=>`<button type="button" class="loaf" data-i="${o+i}" aria-pressed="false">${loaf(o+i+1,i)}<span>${t[0]}</span></button>`).join('')}</div>`).join('');
+let cur=3;
+const show=i=>{cur=(i+12)%12;const t=T[cur];
+document.querySelectorAll('.loaf').forEach(b=>b.setAttribute('aria-pressed',b.dataset.i==cur));
+$('detail').innerHTML=`<div><h2>第 ${cur+1} 招：${t[0]}</h2><p class="big">${t[1]}</p><h3>麵包店怎麼用</h3><p>${t[2]}</p></div><div><h3>怎麼開始</h3><p>${t[3]}</p><h3>用在真專案時</h3><p>${t[4]}</p><p><a href="${R+t[5]}">這一步的說明文件</a>　<a href="${X+t[6]}">Boris 原文</a></p></div>`};
+$('rack').addEventListener('click',e=>{const b=e.target.closest('.loaf');if(b){show(+b.dataset.i);if(innerWidth<700)$('detail').scrollIntoView({block:'start'})}});
+$('prev').onclick=()=>show(cur-1);$('next').onclick=()=>show(cur+1);show(3);
+}</script></body></html>

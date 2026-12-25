@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-TW"><head><meta charset="UTF-8">
+<title>一張訂單怎麼走</title>
+<meta name="claude:search" content="麵包店訂單流程的中文互動圖解。切換正常、庫存不足、公休、連按兩次等情況，看訂單在哪一關停下來、客人看到什麼訊息，並比較三個服務依序和同時進行的等待時間。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1410);--ink:light-dark(#2b1a10,#f7ebdf);--soft:light-dark(#6b5444,#cbb5a3);--crust:light-dark(#b5651d,#d98a3d);--butter:light-dark(#ffe3a3,#4a3215);--jam:light-dark(#b3202c,#ff8a8a);--line:light-dark(#e3d5c8,#4c3a2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Noto Sans TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.in{max-width:1180px;margin:auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.1;font-weight:900;margin:0 0 10px;text-wrap:balance}
+h2{font-size:26px;line-height:1.25;margin:0 0 12px}h3{font-size:17px;margin:18px 0 2px}p{margin:0 0 10px;max-width:68ch}
+a{color:var(--jam)}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid var(--jam);outline-offset:3px}
+code{overflow-wrap:anywhere;font-size:.92em}.two+.note{margin-top:20px}.note{color:var(--soft);font-size:15px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.top{background:var(--butter)}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 26px}.pick button{border:2px solid var(--ink);background:var(--bg);border-radius:8px;padding:8px 16px;min-height:44px}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:26px;list-style:none;margin:0;padding:0}
+.flow li{position:relative;background:var(--bg);border:3px solid var(--crust);border-radius:12px;padding:14px;min-height:150px}
+.flow li b{display:block;font-size:18px;line-height:1.3;margin-bottom:6px}.flow li span{font-size:15px;line-height:1.5;display:block}
+.flow li+li::before{content:"";position:absolute;left:-23px;top:50%;border:9px solid transparent;border-left:12px solid var(--crust);translate:0 -50%}
+.flow li.stop{border-color:var(--jam)}.flow li.stop b{color:var(--jam)}.flow li.off{opacity:.45;border-style:dashed}
+.say{margin-top:24px;font-size:20px;font-weight:500;min-height:4.6em}.say small{display:block;font-size:15px;font-weight:400;color:var(--soft)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 56px}
+.bar{position:relative;height:40px;margin:8px 0;background:light-dark(#f6eee6,#2c2019);border-radius:6px}
+.bar i{position:absolute;inset-block:0;background:var(--crust);border-radius:6px;color:light-dark(#fff,#1d1410);font-style:normal;font-weight:700;font-size:14px;display:grid;place-items:center;white-space:nowrap}
+.fig{font-size:44px;font-weight:900;line-height:1.1;margin:12px 0 0}.fig small{font-size:16px;font-weight:400;color:var(--soft);display:block}
+@media(max-width:820px){.flow{grid-template-columns:minmax(0,1fr);gap:22px}.flow li{min-height:0}.flow li+li::before{left:50%;top:-20px;translate:-50% 0;border:9px solid transparent;border-top:12px solid var(--crust)}.two{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header class="band top"><div class="in"><h1>一張麵包訂單怎麼走</h1><p>選一種情況，看訂單在哪一關停下來，以及客人會看到什麼。</p>
+<div class="pick" id="pick" role="group" aria-label="選擇情況"></div><ol class="flow" id="flow"></ol><div class="say" id="say" aria-live="polite"></div></div></header>
+<main class="band"><div class="in"><h2>最後一關為什麼變快：三件事同時做</h2>
+<p>建立訂單前有三個模擬服務，每個固定花 400 毫秒。原本一個等一個，現在同時進行，所以只等最慢的那個。</p>
+<div class="two"><div id="before"></div><div id="after"></div></div>
+<p class="note">在真的 Chrome 各量 20 次。延遲是模擬的，這組數字只示範方法，不代表真實網站的速度。</p></div></main>
+<section class="band" style="border-top:1px solid var(--line)"><div class="in"><h2>為什麼這樣設計</h2><div class="two">
+<div><h3>為什麼一次只說一個問題？</h3><p>客人用手機，一次看到五個錯誤不知道先改哪個。指出第一個，並把游標移到那一欄。</p>
+<h3>為什麼要防連按兩次？</h3><p>沒反應時人會再按一次。送出後鎖住按鈕，才不會成立兩張單。</p></div>
+<div><h3>同時做有什麼代價？</h3><p>真實系統裡，庫存確認失敗時，另外兩件事可能已經做完，必須能取消。做不到取消，就要先確認庫存，再同時做後面兩項。</p>
+<h3>庫存為什麼要扣掉剛成立的訂單？</h3><p>不扣的話，同一個客人分兩次買，就能買超過剩餘數量。</p></div></div>
+<p class="note">程式在 <a href="https://github.com/chenghyang2001/bakery-store/blob/main/src/order.js">src/order.js</a> 和 <a href="https://github.com/chenghyang2001/bakery-store/blob/main/src/shop-data.js">src/shop-data.js</a>。麵包店是虛構的，訂單表和行事曆是模擬資料。</p></div></section>
+<script>{
+const S=[['選麵包','6 款，每款最多 20 個'],['填資料','姓名、取貨日期'],['檢查內容','購物車、姓名、日期都對嗎？'],['檢查庫存','那天有開店嗎？還剩幾個？'],['成立訂單','確認庫存、排烘焙、建立訂單']];
+// 名稱, 停在第幾關（-1 表示走完）, 客人看到的訊息, 說明
+const C=[['正常下單',-1,'訂單編號 BK-20261226-001','畫面同時列出取貨日期、品項和合計。'],
+['忘記填姓名',2,'請填寫姓名。','游標會移到姓名欄，購物車的內容保留著。'],
+['週六買 3 個可頌',3,'1 月 2 日（週六）的可頌只剩 2 個，請改選其他口味（例如菠蘿麵包）或其他日期。','20 個裡有 18 個已被預訂。資料來自模擬的訂單表。'],
+['選到週一',3,'12 月 28 日（週一）公休，請改選其他取貨日期。','公休日來自模擬的行事曆。'],
+['連按兩次訂購',-1,'訂單編號 BK-20261226-001，只成立一張','第一次按下後按鈕就鎖住，第二次按不會有作用。']];
+const $=i=>document.getElementById(i);
+$('pick').innerHTML=C.map((c,i)=>`<button type="button" data-i="${i}">${c[0]}</button>`).join('');
+const show=i=>{const c=C[i];document.querySelectorAll('#pick button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+$('flow').innerHTML=S.map((s,k)=>`<li class="${k===c[1]?'stop':c[1]>=0&&k>c[1]?'off':''}"><b>${s[0]}</b><span>${k===c[1]?'停在這裡。':''}${s[1]}</span></li>`).join('');
+$('say').innerHTML=`<small>客人看到</small>${c[2]}<small>${c[3]}</small>`};
+$('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)});show(2);
+const N=['確認庫存','排烘焙','建立訂單'];
+const bars=(el,t,step,p)=>$(el).innerHTML=`<h3>${t}</h3>${N.map((n,k)=>`<div class="bar"><i style="left:${k*step}%;width:33.3%">${n}</i></div>`).join('')}<p class="fig">${p}<small>客人按下訂購到看見編號（p95）</small></p>`;
+bars('before','改之前：一個等一個',33.3,'1241 毫秒');bars('after','改之後：同時進行',0,'437 毫秒');
+}</script></body></html>
