@@ -103,6 +103,7 @@ input {
   overflow-wrap: anywhere;
   pointer-events: none;
 }
+.message[data-type="error"] { border-color: #b3261e; background: #fff4f3; color: #8c1d18; }
 /* 用縮成零高度而不是 display: none，螢幕報讀軟體才會持續留意這個區塊 */
 .message:empty { padding: 0; border: 0; }
 

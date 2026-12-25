@@ -1,0 +1,135 @@
+// 像客人一樣在手機尺寸的 Chrome 操作網站，每項印出實際看到的值
+// 用法：node tools/browser-check.mjs [--root <目錄>] [--screenshot <png 路徑>]
+import { basename, join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { reportFatal, withPhonePage } from "./lib/chrome.mjs";
+import { daysFromToday, nextWeekday, toDateString } from "./lib/dates.mjs";
+
+const { values: options } = parseArgs({
+  options: { root: { type: "string" }, screenshot: { type: "string" } },
+});
+const root = resolve(options.root ?? join(import.meta.dirname, ".."));
+const ORDER_ID = /^BK-\d{8}-\d{3}$/;
+const WEDNESDAY = nextWeekday(3);
+const results = [];
+
+// 一項出錯不影響後面的檢查，才能一次看到全部問題
+async function check(name, run) {
+  let result;
+  try {
+    result = await run();
+  } catch (error) {
+    result = { ok: false, actual: error.message };
+  }
+  results.push(result.ok);
+  console.log(`${result.ok ? "PASS" : "FAIL"}  ${name}｜實際：${result.actual}`);
+}
+
+const openShop = (page) => page.open(join(root, "index.html"));
+
+async function fillOrder(page, { items = ["toast"], name = "示範客人", date = WEDNESDAY } = {}) {
+  await openShop(page);
+  for (const id of items) await page.click(`add-${id}`);
+  if (name) await page.typeInto("name", name);
+  if (date) await page.setDate("pickup-date", date);
+}
+
+async function submitAndWait(page) {
+  await page.click("submit-order");
+  return page.waitForText("order-id", ORDER_ID);
+}
+
+async function checkBlocked(page, name, order, expected) {
+  await check(name, async () => {
+    await fillOrder(page, order);
+    await page.click("submit-order");
+    const message = await page.text("message");
+    const orderId = await page.text("order-id");
+    return { ok: expected.test(message) && orderId === "", actual: `訊息「${message}」，訂單編號「${orderId}」` };
+  });
+}
+
+async function checkNormalOrder(page) {
+  await check("菜單有 6 款麵包", async () => {
+    await openShop(page);
+    const count = await page.evaluate(`document.querySelectorAll('[data-testid^="menu-item-"]').length`);
+    return { ok: count === 6, actual: `${count} 款` };
+  });
+  await check("2 個可頌加 1 條鮮奶吐司，合計 230 元", async () => {
+    await fillOrder(page, { items: ["croissant", "toast"], name: "示範客人" });
+    await page.click("inc-croissant");
+    const total = await page.text("total");
+    return { ok: total === "NT$ 230", actual: total };
+  });
+  await check("按下訂購會看到訂單編號", async () => {
+    const orderId = await submitAndWait(page);
+    if (options.screenshot) await page.screenshot(resolve(options.screenshot));
+    const isToday = orderId.includes(toDateString(new Date()).replaceAll("-", ""));
+    return { ok: ORDER_ID.test(orderId) && isToday, actual: orderId || "等了 4 秒，沒有訂單編號" };
+  });
+  await check("姓名沒有留在網址、瀏覽器儲存空間或 console", async () => {
+    const saved = await page.evaluate(`localStorage.length + sessionStorage.length`);
+    const url = decodeURIComponent(await page.evaluate("location.search + location.hash"));
+    const isLogged = page.consoleEntries.some((entry) => entry.text.includes("示範客人"));
+    return { ok: saved === 0 && url === "" && !isLogged, actual: `儲存 ${saved} 筆，網址參數「${url}」，console ${isLogged ? "有" : "沒有"}姓名` };
+  });
+}
+
+async function checkBreakingAttempts(page) {
+  await checkBlocked(page, "空購物車不能訂購", { items: [] }, /購物車是空的/);
+  await checkBlocked(page, "沒填姓名不能訂購", { name: "" }, /請填寫姓名/);
+  await checkBlocked(page, "超長姓名（41 字）不能訂購", { name: "麥".repeat(41) }, /最多 40 個字/);
+  await checkBlocked(page, "沒選日期不能訂購", { date: "" }, /請選擇取貨日期/);
+  await checkBlocked(page, "過去的日期不能訂購", { date: daysFromToday(-1) }, /已經過了/);
+  await check("按 21 次加入，數量停在 20", async () => {
+    await fillOrder(page, { items: Array(21).fill("melon"), name: "", date: "" });
+    const qty = await page.text("qty-melon");
+    return { ok: qty === "20", actual: `${qty} 個，訊息「${await page.text("message")}」` };
+  });
+  await check("連按兩次只成立一張單", async () => {
+    await fillOrder(page);
+    await page.click("submit-order");
+    const first = await submitAndWait(page);
+    // 編號會連號：如果剛才偷偷多成立一張，下一張就不會是 002
+    await page.click("add-bagel");
+    await page.click("submit-order");
+    const second = await page.waitForText("order-id", /-00[2-9]$/);
+    return { ok: first.endsWith("-001") && second.endsWith("-002"), actual: `連按後 ${first || "沒有編號"}，下一張 ${second || "沒有編號"}` };
+  });
+  await check("姓名含 <b> 只會當成文字", async () => {
+    await fillOrder(page, { name: "<b>小麥</b>" });
+    await submitAndWait(page);
+    const message = await page.text("message");
+    const tags = await page.evaluate(`document.querySelectorAll("main b").length`);
+    return { ok: message.includes("<b>小麥</b>") && tags === 0, actual: `訊息「${message}」，產生 ${tags} 個 b 標籤` };
+  });
+}
+
+async function checkPageHealth(page) {
+  await check("手機寬度 375 沒有橫向捲動（姓名用 40 個 W）", async () => {
+    await fillOrder(page, { items: ["toast", "cinnamon"], name: "W".repeat(40) });
+    await submitAndWait(page);
+    const width = await page.evaluate("document.documentElement.scrollWidth");
+    return { ok: width <= 375, actual: `內容寬度 ${width}` };
+  });
+  await check("沒有 console 錯誤", async () => {
+    const errors = page.consoleEntries.filter((entry) => entry.isError).map((entry) => entry.text);
+    return { ok: errors.length === 0, actual: errors.length ? errors.join("；") : "0 個錯誤" };
+  });
+}
+
+async function runChecks(page) {
+  await checkNormalOrder(page);
+  await checkBreakingAttempts(page);
+  await checkPageHealth(page);
+}
+
+try {
+  console.log(`瀏覽器檢查：${basename(root)}（375x812）`);
+  await withPhonePage(runChecks);
+  const failed = results.filter((ok) => !ok).length;
+  console.log(`共 ${results.length} 項，PASS ${results.length - failed}，FAIL ${failed}`);
+  process.exitCode = failed > 0 ? 1 : 0;
+} catch (error) {
+  reportFatal(error);
+}

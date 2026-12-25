@@ -1,6 +1,6 @@
 (function (Bakery) {
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const state = { cart: {}, orderCount: 0 };
+  const state = { cart: {}, orderCount: 0, isSubmitting: false };
 
   const byTestId = (id) => document.querySelector(`[data-testid="${id}"]`);
   const formatPrice = (amount) => `NT$ ${amount}`;
@@ -59,11 +59,17 @@
     return row;
   }
 
-  function showMessage(text) {
-    byTestId("message").textContent = text;
+  function showMessage(text, type = "info") {
+    const message = byTestId("message");
+    message.dataset.type = type;
+    message.textContent = text;
   }
 
   function changeItem(item, delta) {
+    if (delta > 0 && state.cart[item.id] >= Bakery.MAX_QTY) {
+      showMessage(`${item.name}最多 ${Bakery.MAX_QTY} 個。`, "error");
+      return;
+    }
     state.cart = Bakery.changeQty(state.cart, item.id, delta);
     renderCart();
     const qty = state.cart[item.id] ?? 0;
@@ -86,17 +92,67 @@
     byTestId("total").textContent = formatPrice(total);
   }
 
-  function submitOrder() {
+  function readOrder() {
+    return {
+      lines: Bakery.cartLines(state.cart),
+      name: byTestId("name").value.trim(),
+      pickupDate: byTestId("pickup-date").value,
+    };
+  }
+
+  // 處理期間鎖住所有操作：避免重複訂購，也避免送出後才改內容
+  function setSubmitting(isSubmitting) {
+    state.isSubmitting = isSubmitting;
+    for (const control of document.querySelectorAll("button, input")) control.disabled = isSubmitting;
+    byTestId("submit-order").textContent = isSubmitting ? "處理中…" : "訂購";
+  }
+
+  function showOrderId(orderId) {
+    const result = document.getElementById("order-result");
+    byTestId("order-id").textContent = orderId;
+    result.hidden = orderId === "";
+    if (orderId) result.scrollIntoView({ block: "center" });
+  }
+
+  function completeOrder(order) {
     state.orderCount += 1;
-    byTestId("order-id").textContent = Bakery.formatOrderId(new Date(), state.orderCount);
-    document.getElementById("order-result").hidden = false;
-    showMessage(`謝謝${byTestId("name").value}，訂單成立了。`);
+    // 清空購物車，之後再按一次「訂購」才不會重複下同一張單
+    state.cart = {};
+    renderCart();
+    showMessage(`謝謝${order.name}，訂單成立了。`);
+    showOrderId(Bakery.formatOrderId(new Date(), state.orderCount));
+  }
+
+  async function submitOrder(event) {
+    // 不讓瀏覽器真的送出表單，否則會重新載入頁面
+    event.preventDefault();
+    if (state.isSubmitting) return;
+    const order = readOrder();
+    const problem = Bakery.validateOrder(order, Bakery.toDateString(new Date()));
+    if (problem) {
+      showMessage(problem.message, "error");
+      if (problem.field) byTestId(problem.field).focus();
+      return;
+    }
+    setSubmitting(true);
+    showOrderId("");
+    showMessage("訂單處理中，請稍候。");
+    try {
+      await Bakery.placeOrder();
+      completeOrder(order);
+    } catch {
+      showMessage("訂購沒有成功，購物車還在，請再按一次「訂購」。", "error");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   function init() {
     document.getElementById("menu").append(...Bakery.MENU.map(createMenuItem));
     document.getElementById("cart").append(...Bakery.MENU.map(createCartRow));
     renderCart();
+    byTestId("pickup-date").min = Bakery.toDateString(new Date());
+    document.getElementById("order-form").addEventListener("submit", submitOrder);
   }
 
   init();
