@@ -30,6 +30,8 @@ h2 { margin: 28px 0 12px; font-size: 20px; }
 
 ul { margin: 0; padding: 0; list-style: none; }
 
+.hint { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+
 .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 
 .menu-item {
@@ -43,6 +45,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .menu-item svg { width: 80px; height: 56px; margin: 0 auto 4px; }
 .menu-item h3 { margin: 0; font-size: 17px; }
 .menu-item p { margin: 0; color: var(--muted); }
+.menu-item .stock { color: var(--brown); font-weight: 600; }
 .menu-item button { margin-top: auto; }
 
 button {

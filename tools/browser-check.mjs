@@ -11,6 +11,8 @@ const { values: options } = parseArgs({
 const root = resolve(options.root ?? join(import.meta.dirname, ".."));
 const ORDER_ID = /^BK-\d{8}-\d{3}$/;
 const WEDNESDAY = nextWeekday(3);
+const SATURDAY = nextWeekday(6);
+const MONDAY = nextWeekday(1);
 const results = [];
 
 // 一項出錯不影響後面的檢查，才能一次看到全部問題
@@ -105,6 +107,33 @@ async function checkBreakingAttempts(page) {
   });
 }
 
+async function checkStock(page) {
+  await check("選週六後，菜單顯示可頌剩 2 個", async () => {
+    await fillOrder(page, { items: [], date: SATURDAY });
+    const stock = await page.text("stock-croissant");
+    return { ok: stock === "剩 2 個", actual: `${SATURDAY} ${stock}` };
+  });
+  await check("週六加第 3 個可頌會擋下並提示", async () => {
+    await page.click("add-croissant");
+    await page.click("add-croissant");
+    await page.click("add-croissant");
+    const qty = await page.text("qty-croissant");
+    const message = await page.text("message");
+    return { ok: qty === "2" && /只剩 2 個.*其他口味.*其他日期/.test(message), actual: `${qty} 個，訊息「${message}」` };
+  });
+  const threeCroissants = Array(3).fill("croissant");
+  await checkBlocked(page, "先放 3 個可頌再選週六，不能訂購", { items: threeCroissants, date: SATURDAY }, /只剩 2 個/);
+  await checkBlocked(page, "公休日週一不能訂購", { date: MONDAY }, /公休.*其他取貨日期/);
+  await check("分兩張單買，第二張也不能超過剩餘數量", async () => {
+    await fillOrder(page, { items: ["croissant", "croissant"], date: SATURDAY });
+    await submitAndWait(page);
+    await page.click("add-croissant");
+    const stock = await page.text("stock-croissant");
+    const qty = await page.text("qty-croissant");
+    return { ok: stock === "已售完" && qty === "0", actual: `菜單「${stock}」，購物車 ${qty} 個` };
+  });
+}
+
 async function checkPageHealth(page) {
   await check("手機寬度 375 沒有橫向捲動（姓名用 40 個 W）", async () => {
     await fillOrder(page, { items: ["toast", "cinnamon"], name: "W".repeat(40) });
@@ -121,6 +150,7 @@ async function checkPageHealth(page) {
 async function runChecks(page) {
   await checkNormalOrder(page);
   await checkBreakingAttempts(page);
+  await checkStock(page);
   await checkPageHealth(page);
 }
 

@@ -1,6 +1,6 @@
 (function (Bakery) {
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const state = { cart: {}, orderCount: 0, isSubmitting: false };
+  const state = { cart: {}, placedOrders: [], isSubmitting: false };
 
   const byTestId = (id) => document.querySelector(`[data-testid="${id}"]`);
   const formatPrice = (amount) => `NT$ ${amount}`;
@@ -37,6 +37,7 @@
       createBreadIcon(item.id),
       createElement("h3", { text: item.name }),
       createElement("p", { text: formatPrice(item.price) }),
+      createElement("p", { className: "stock", testid: `stock-${item.id}` }),
       addButton,
     );
     return card;
@@ -70,12 +71,45 @@
       showMessage(`${item.name}最多 ${Bakery.MAX_QTY} 個。`, "error");
       return;
     }
-    state.cart = Bakery.changeQty(state.cart, item.id, delta);
+    const nextCart = Bakery.changeQty(state.cart, item.id, delta);
+    // 只看這次動到的品項；減少時一律放行，否則數量超過的人反而減不下來
+    const changedLines = Bakery.cartLines(nextCart).filter((line) => line.id === item.id);
+    const problem = delta > 0 ? findStockProblem(changedLines) : null;
+    if (problem) {
+      showMessage(problem.message, "error");
+      return;
+    }
+    state.cart = nextCart;
     renderCart();
     const qty = state.cart[item.id] ?? 0;
     showMessage(`${item.name} ${qty} 個，合計 ${formatPrice(Bakery.cartTotal(state.cart))}`);
     // 減到零時整列會消失，把焦點移走，鍵盤使用者才不會迷路
     if (qty === 0) byTestId(`add-${item.id}`).focus();
+  }
+
+  function findStockProblem(lines) {
+    return Bakery.findStockProblem(lines, byTestId("pickup-date").value, state.placedOrders);
+  }
+
+  function describeStock(id, date) {
+    if (!date) return "";
+    if (Bakery.isClosed(date)) return "公休";
+    const remaining = Bakery.remainingFor(id, date, state.placedOrders);
+    return remaining > 0 ? `剩 ${remaining} 個` : "已售完";
+  }
+
+  function renderStock() {
+    const date = byTestId("pickup-date").value;
+    for (const { id } of Bakery.MENU) byTestId(`stock-${id}`).textContent = describeStock(id, date);
+    document.getElementById("stock-hint").textContent = date
+      ? `${Bakery.formatDateLabel(date)}的剩餘數量`
+      : "先在下方選取貨日期，這裡就會顯示當天還剩幾個。";
+  }
+
+  function handleDateChange() {
+    renderStock();
+    const problem = findStockProblem(Bakery.cartLines(state.cart));
+    showMessage(problem?.message ?? "", problem ? "error" : "info");
   }
 
   // 只更新數字、不重建按鈕，連續按加減時焦點才不會跑掉
@@ -115,12 +149,14 @@
   }
 
   function completeOrder(order) {
-    state.orderCount += 1;
+    // 只留日期和品項來扣庫存，不需要保留姓名
+    state.placedOrders.push({ pickupDate: order.pickupDate, lines: order.lines });
     // 清空購物車，之後再按一次「訂購」才不會重複下同一張單
     state.cart = {};
     renderCart();
+    renderStock();
     showMessage(`謝謝${order.name}，訂單成立了。`);
-    showOrderId(Bakery.formatOrderId(new Date(), state.orderCount));
+    showOrderId(Bakery.formatOrderId(new Date(), state.placedOrders.length));
   }
 
   async function submitOrder(event) {
@@ -128,7 +164,7 @@
     event.preventDefault();
     if (state.isSubmitting) return;
     const order = readOrder();
-    const problem = Bakery.validateOrder(order, Bakery.toDateString(new Date()));
+    const problem = Bakery.validateOrder(order, Bakery.toDateString(new Date())) ?? findStockProblem(order.lines);
     if (problem) {
       showMessage(problem.message, "error");
       if (problem.field) byTestId(problem.field).focus();
@@ -151,6 +187,8 @@
     document.getElementById("menu").append(...Bakery.MENU.map(createMenuItem));
     document.getElementById("cart").append(...Bakery.MENU.map(createCartRow));
     renderCart();
+    renderStock();
+    byTestId("pickup-date").addEventListener("change", handleDateChange);
     byTestId("pickup-date").min = Bakery.toDateString(new Date());
     document.getElementById("order-form").addEventListener("submit", submitOrder);
   }

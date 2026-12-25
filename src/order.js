@@ -33,6 +33,56 @@
     return null;
   };
 
+  // 自己拆開年月日；new Date("2030-05-10") 會被當成 UTC，在某些時區會差一天
+  function parseDate(dateString) {
+    const [year, month, day] = dateString.split("-").map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  Bakery.isClosed = function (dateString) {
+    return Bakery.SHOP_DATA.closedWeekdays.includes(parseDate(dateString).getDay());
+  };
+
+  Bakery.formatDateLabel = function (dateString) {
+    const date = parseDate(dateString);
+    return `${date.getMonth() + 1} 月 ${date.getDate()} 日（週${"日一二三四五六"[date.getDay()]}）`;
+  };
+
+  // placedOrders 是這次開啟頁面後成立的訂單，也要扣掉，否則分兩次買就能超賣
+  Bakery.remainingFor = function (id, dateString, placedOrders = []) {
+    if (Bakery.isClosed(dateString)) return 0;
+    const weekday = parseDate(dateString).getDay();
+    const justOrdered = placedOrders
+      .filter((order) => order.pickupDate === dateString)
+      .flatMap((order) => order.lines)
+      .filter((line) => line.id === id)
+      .reduce((sum, line) => sum + line.qty, 0);
+    const { dailyBake, reserved } = Bakery.SHOP_DATA;
+    return Math.max(0, dailyBake[weekday][id] - reserved[weekday][id] - justOrdered);
+  };
+
+  // 建議剩最多的口味，顧客照著換最不容易再碰壁
+  function suggestAlternative(excludedId, dateString, placedOrders) {
+    const options = Bakery.MENU.filter((item) => item.id !== excludedId)
+      .map((item) => ({ name: item.name, remaining: Bakery.remainingFor(item.id, dateString, placedOrders) }))
+      .sort((a, b) => b.remaining - a.remaining);
+    return options[0].remaining > 0 ? `其他口味（例如${options[0].name}）或` : "";
+  }
+
+  Bakery.findStockProblem = function (lines, dateString, placedOrders = []) {
+    if (!dateString) return null;
+    const label = Bakery.formatDateLabel(dateString);
+    if (Bakery.isClosed(dateString)) {
+      return { field: "pickup-date", message: `${label}公休，請改選其他取貨日期。` };
+    }
+    const shortLine = lines.find((line) => line.qty > Bakery.remainingFor(line.id, dateString, placedOrders));
+    if (!shortLine) return null;
+    const remaining = Bakery.remainingFor(shortLine.id, dateString, placedOrders);
+    const status = remaining > 0 ? `只剩 ${remaining} 個` : "已經售完";
+    const alternative = suggestAlternative(shortLine.id, dateString, placedOrders);
+    return { message: `${label}的${shortLine.name}${status}，請改選${alternative}其他日期。` };
+  };
+
   // 模擬後端的等待時間，不會連到任何地方
   Bakery.simulateService = function (serviceName) {
     return new Promise((resolve) => setTimeout(() => resolve(serviceName), SERVICE_DELAY_MS));
