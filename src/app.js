@@ -73,8 +73,9 @@
     }
     const nextCart = Bakery.changeQty(state.cart, item.id, delta);
     // 只看這次動到的品項；減少時一律放行，否則數量超過的人反而減不下來
-    const changedLines = Bakery.cartLines(nextCart).filter((line) => line.id === item.id);
-    const problem = delta > 0 ? findStockProblem(changedLines) : null;
+    const nextLines = Bakery.cartLines(nextCart);
+    const changedLines = nextLines.filter((line) => line.id === item.id);
+    const problem = delta > 0 ? findStockProblem(changedLines, nextLines) : null;
     if (problem) {
       showMessage(problem.message, "error");
       return;
@@ -87,8 +88,8 @@
     if (qty === 0) byTestId(`add-${item.id}`).focus();
   }
 
-  function findStockProblem(lines) {
-    return Bakery.findStockProblem(lines, byTestId("pickup-date").value, state.placedOrders);
+  function findStockProblem(lines, cartLines = lines) {
+    return Bakery.findStockProblem(lines, byTestId("pickup-date").value, state.placedOrders, cartLines);
   }
 
   function describeStock(id, date) {
@@ -155,8 +156,10 @@
     state.cart = {};
     renderCart();
     renderStock();
-    showMessage(`謝謝${order.name}，訂單成立了。`);
-    showOrderId(Bakery.formatOrderId(new Date(), state.placedOrders.length));
+    const orderId = Bakery.formatOrderId(new Date(), state.placedOrders.length);
+    // 只有訊息區會被螢幕報讀軟體唸出來，所以編號也要放進訊息
+    showMessage(`謝謝${order.name}，訂單成立了。訂單編號 ${orderId}。`);
+    showOrderId(orderId);
   }
 
   async function submitOrder(event) {
@@ -180,6 +183,8 @@
       showMessage("訂購沒有成功，購物車還在，請再按一次「訂購」。", "error");
     } finally {
       setSubmitting(false);
+      // 按鈕鎖住時瀏覽器會把焦點丟回頁首；還給它，但不捲動，才不會把訂單編號捲走
+      byTestId("submit-order").focus({ preventScroll: true });
     }
   }
 

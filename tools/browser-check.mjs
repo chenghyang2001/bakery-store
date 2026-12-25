@@ -134,6 +134,46 @@ async function checkStock(page) {
   });
 }
 
+// 等兩個影格再看焦點：按鈕被鎖住後，瀏覽器要到下次更新畫面才會移走焦點
+const readFocus = (page) => page.evaluate(`new Promise((resolve) => {
+  const read = () => resolve(document.activeElement.dataset.testid ?? document.activeElement.tagName);
+  requestAnimationFrame(() => requestAnimationFrame(read));
+})`);
+
+async function readFocusAfterFailure(page) {
+  await fillOrder(page);
+  await page.evaluate(`void (Bakery.simulateService = () =>
+    new Promise((_, reject) => setTimeout(() => reject(new Error("模擬失敗")), 300)))`);
+  await page.click("submit-order");
+  const message = await page.waitForText("message", /沒有成功/);
+  return { message, focus: await readFocus(page) };
+}
+
+async function checkReviewFindings(page) {
+  await check("審查 1：會被報讀的訊息裡有訂單編號", async () => {
+    await fillOrder(page);
+    const orderId = await submitAndWait(page);
+    const message = await page.evaluate(`document.querySelector('[role="status"]').textContent`);
+    return { ok: orderId !== "" && message.includes(`訂單編號 ${orderId}`), actual: `訊息「${message}」` };
+  });
+  await check("審查 2：成功或延遲後失敗，焦點都回到訂購按鈕", async () => {
+    await fillOrder(page);
+    await submitAndWait(page);
+    const focus = await readFocus(page);
+    const failure = await readFocusAfterFailure(page);
+    const isRestored = focus === "submit-order" && failure.focus === "submit-order";
+    const isFailureShown = failure.message.includes("沒有成功");
+    return { ok: isRestored && isFailureShown, actual: `成功後在 ${focus}，失敗後在 ${failure.focus}，失敗訊息「${failure.message}」` };
+  });
+  await check("審查 3：不推薦已經拿到上限的口味", async () => {
+    const items = [...Array(10).fill("melon"), ...Array(3).fill("croissant")];
+    await fillOrder(page, { items: [], date: SATURDAY });
+    for (const id of items) await page.click(`add-${id}`);
+    const message = await page.text("message");
+    return { ok: /只剩 2 個/.test(message) && message.includes("例如原味貝果"), actual: `訊息「${message}」` };
+  });
+}
+
 async function checkPageHealth(page) {
   await check("手機寬度 375 沒有橫向捲動（姓名用 40 個 W）", async () => {
     await fillOrder(page, { items: ["toast", "cinnamon"], name: "W".repeat(40) });
@@ -151,6 +191,7 @@ async function runChecks(page) {
   await checkNormalOrder(page);
   await checkBreakingAttempts(page);
   await checkStock(page);
+  await checkReviewFindings(page);
   await checkPageHealth(page);
 }
 

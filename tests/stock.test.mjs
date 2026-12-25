@@ -27,6 +27,14 @@ test("週六可頌剩 2 個：買 2 個可以，買 3 個擋下並建議替代�
   assert.equal(problemFor({ croissant: 3 }, WEDNESDAY), null);
 });
 
+test("不會推薦購物車裡已經拿到上限的口味", () => {
+  const cartLines = Bakery.cartLines({ melon: 10, croissant: 3 });
+  const croissantOnly = cartLines.filter((line) => line.id === "croissant");
+  const { message } = Bakery.findStockProblem(croissantOnly, SATURDAY, [], cartLines);
+  assert.match(message, /例如原味貝果/);
+  assert.match(problemFor({ melon: 10, croissant: 3 }, SATURDAY), /例如原味貝果/);
+});
+
 test("週一公休，任何品項都擋下", () => {
   assert.match(problemFor({ toast: 1 }, MONDAY), /公休/);
 });

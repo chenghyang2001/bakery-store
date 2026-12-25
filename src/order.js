@@ -61,15 +61,20 @@
     return Math.max(0, dailyBake[weekday][id] - reserved[weekday][id] - justOrdered);
   };
 
-  // 建議剩最多的口味，顧客照著換最不容易再碰壁
-  function suggestAlternative(excludedId, dateString, placedOrders) {
+  // 建議還能加最多的口味；要先扣掉購物車裡的，才不會推薦顧客已經拿到上限的口味
+  function suggestAlternative(excludedId, dateString, placedOrders, cartLines) {
+    const qtyInCart = (id) => cartLines.find((line) => line.id === id)?.qty ?? 0;
     const options = Bakery.MENU.filter((item) => item.id !== excludedId)
-      .map((item) => ({ name: item.name, remaining: Bakery.remainingFor(item.id, dateString, placedOrders) }))
+      .map(({ id, name }) => ({
+        name,
+        remaining: Bakery.remainingFor(id, dateString, placedOrders) - qtyInCart(id),
+      }))
       .sort((a, b) => b.remaining - a.remaining);
     return options[0].remaining > 0 ? `其他口味（例如${options[0].name}）或` : "";
   }
 
-  Bakery.findStockProblem = function (lines, dateString, placedOrders = []) {
+  // lines 是要檢查的品項，cartLines 是整台購物車；只檢查一個品項時，建議口味仍要看整台車
+  Bakery.findStockProblem = function (lines, dateString, placedOrders = [], cartLines = lines) {
     if (!dateString) return null;
     const label = Bakery.formatDateLabel(dateString);
     if (Bakery.isClosed(dateString)) {
@@ -79,7 +84,7 @@
     if (!shortLine) return null;
     const remaining = Bakery.remainingFor(shortLine.id, dateString, placedOrders);
     const status = remaining > 0 ? `只剩 ${remaining} 個` : "已經售完";
-    const alternative = suggestAlternative(shortLine.id, dateString, placedOrders);
+    const alternative = suggestAlternative(shortLine.id, dateString, placedOrders, cartLines);
     return { message: `${label}的${shortLine.name}${status}，請改選${alternative}其他日期。` };
   };
 
