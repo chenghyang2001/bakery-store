@@ -66,6 +66,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--brown); out
 button.primary { width: 100%; margin-top: 16px; background: var(--brown); color: #fff; }
 button.primary:hover { background: var(--brown-dark); }
 
+.cart-header { display: flex; align-items: center; justify-content: space-between; margin: 20px 0 8px; }
+.cart-header h2 { margin: 0; }
+
 .cart-row {
   display: flex;
   align-items: center;
@@ -76,7 +79,8 @@ button.primary:hover { background: var(--brown-dark); }
 .cart-row .item-name { flex: 1; }
 .cart-row .subtotal { min-width: 76px; text-align: right; }
 .cart-row .qty { min-width: 24px; text-align: center; }
-.cart-row button { width: 30px; min-height: 30px; padding: 0; line-height: 1; }
+/* 顧客反映手機上按不準；44px 是手指能穩定點到的最小尺寸 */
+.cart-row button { width: 44px; min-height: 44px; padding: 0; font-size: 20px; line-height: 1; }
 
 .total-row { display: flex; justify-content: space-between; margin: 12px 0 0; font-size: 18px; }
 

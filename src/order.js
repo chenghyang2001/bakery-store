@@ -73,6 +73,13 @@
     return options[0].remaining > 0 ? `其他口味（例如${options[0].name}）或` : "";
   }
 
+  // 把取貨日期和品項放進同一則訊息，顧客截一張圖就有完整資訊
+  Bakery.describeConfirmation = function (order, orderId) {
+    const items = order.lines.map((line) => `${line.name} ${line.qty} 個`).join("、");
+    const total = order.lines.reduce((sum, line) => sum + line.subtotal, 0);
+    return `謝謝${order.name}，訂單成立了。訂單編號 ${orderId}。取貨日期：${Bakery.formatDateLabel(order.pickupDate)}。品項：${items}，合計 NT$ ${total}。`;
+  };
+
   // lines 是要檢查的品項，cartLines 是整台購物車；只檢查一個品項時，建議口味仍要看整台車
   Bakery.findStockProblem = function (lines, dateString, placedOrders = [], cartLines = lines) {
     if (!dateString) return null;

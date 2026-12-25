@@ -134,6 +134,32 @@ async function checkStock(page) {
   });
 }
 
+async function checkCustomerFeedback(page) {
+  await check("回饋 1：加減按鈕至少 44x44", async () => {
+    await fillOrder(page, { items: ["croissant", "toast"] });
+    const sizes = await page.evaluate(`[...document.querySelectorAll('[data-testid^="inc-"], [data-testid^="dec-"]')]
+      .map((button) => button.getBoundingClientRect())
+      .filter((box) => box.width > 0)
+      .map((box) => [box.width, box.height])`);
+    const isBigEnough = sizes.length === 4 && sizes.flat().every((size) => size >= 44);
+    return { ok: isBigEnough, actual: sizes.map((size) => size.join("x")).join("、") };
+  });
+  await check("回饋 2：確認訊息有取貨日期和品項", async () => {
+    await submitAndWait(page);
+    const message = await page.text("message");
+    const [, month, day] = WEDNESDAY.split("-").map(Number);
+    const expected = [`${month} 月 ${day} 日（週三）`, "可頌 1 個", "鮮奶吐司 1 個"];
+    return { ok: expected.every((part) => message.includes(part)), actual: `訊息「${message}」` };
+  });
+  await check("回饋 3：按一次就清空購物車", async () => {
+    await fillOrder(page, { items: ["croissant", "toast", "melon", "melon"] });
+    const before = await page.text("total");
+    await page.click("clear-cart");
+    const after = await page.text("total");
+    return { ok: before === "NT$ 255" && after === "NT$ 0", actual: `${before} 變成 ${after}` };
+  });
+}
+
 // 等兩個影格再看焦點：按鈕被鎖住後，瀏覽器要到下次更新畫面才會移走焦點
 const readFocus = (page) => page.evaluate(`new Promise((resolve) => {
   const read = () => resolve(document.activeElement.dataset.testid ?? document.activeElement.tagName);
@@ -191,6 +217,7 @@ async function runChecks(page) {
   await checkNormalOrder(page);
   await checkBreakingAttempts(page);
   await checkStock(page);
+  await checkCustomerFeedback(page);
   await checkReviewFindings(page);
   await checkPageHealth(page);
 }

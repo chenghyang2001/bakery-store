@@ -124,7 +124,16 @@
     }
     const total = Bakery.cartTotal(state.cart);
     document.getElementById("cart-empty").hidden = total > 0;
+    byTestId("clear-cart").hidden = total === 0;
     byTestId("total").textContent = formatPrice(total);
+  }
+
+  function clearCart() {
+    state.cart = {};
+    renderCart();
+    showMessage("購物車已清空。");
+    // 清空後按鈕會消失，把焦點留在購物車標題，鍵盤使用者才不會跳回頁首
+    document.getElementById("cart-title").focus();
   }
 
   function readOrder() {
@@ -158,7 +167,7 @@
     renderStock();
     const orderId = Bakery.formatOrderId(new Date(), state.placedOrders.length);
     // 只有訊息區會被螢幕報讀軟體唸出來，所以編號也要放進訊息
-    showMessage(`謝謝${order.name}，訂單成立了。訂單編號 ${orderId}。`);
+    showMessage(Bakery.describeConfirmation(order, orderId));
     showOrderId(orderId);
   }
 
@@ -193,6 +202,7 @@
     document.getElementById("cart").append(...Bakery.MENU.map(createCartRow));
     renderCart();
     renderStock();
+    byTestId("clear-cart").addEventListener("click", clearCart);
     byTestId("pickup-date").addEventListener("change", handleDateChange);
     byTestId("pickup-date").min = Bakery.toDateString(new Date());
     document.getElementById("order-form").addEventListener("submit", submitOrder);

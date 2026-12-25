@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadBakery } from "./load.mjs";
 
-const Bakery = loadBakery("data", "cart", "order");
+const Bakery = loadBakery("data", "shop-data", "cart", "order");
 const TODAY = "2030-05-10";
 
 function problemFor(changes) {
@@ -29,6 +29,14 @@ test("姓名 40 字可以、41 字擋下；數量 21 個擋下", () => {
   assert.equal(problemFor({ name: "麥".repeat(40) }), null);
   assert.match(problemFor({ name: "麥".repeat(41) }), /最多 40 個字/);
   assert.match(problemFor({ lines: [{ id: "toast", qty: 21 }] }), /最多 20 個/);
+});
+
+test("確認訊息包含訂單編號、取貨日期、品項和合計", () => {
+  const order = { name: "小麥", pickupDate: "2030-05-11", lines: Bakery.cartLines({ croissant: 2, toast: 1 }) };
+  assert.equal(
+    Bakery.describeConfirmation(order, "BK-20300510-001"),
+    "謝謝小麥，訂單成立了。訂單編號 BK-20300510-001。取貨日期：5 月 11 日（週六）。品項：可頌 2 個、鮮奶吐司 1 個，合計 NT$ 230。",
+  );
 });
 
 test("送單會呼叫三個服務", async () => {
