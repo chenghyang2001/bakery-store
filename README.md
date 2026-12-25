@@ -42,6 +42,8 @@ flowchart TD
   C --> B --> A --> D
 ```
 
+12 張流程圖放在一起：[flowcharts.png](docs/images/flowcharts.png)
+
 分成四組是影片作者的整理方式，不是 Boris 的分法。
 
 ## 哪些是真的做了，哪些是示範
